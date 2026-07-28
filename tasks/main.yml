@@ -100,7 +100,7 @@
 
     - name: Enable Linger for maildev user
       vars:
-        - ansible_become_user: root
+        ansible_become_user: root
       ansible.builtin.command:
         argv:
           - /usr/bin/loginctl
