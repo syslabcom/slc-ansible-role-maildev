@@ -105,8 +105,9 @@
         argv:
           - /usr/bin/loginctl
           - enable-linger
-          - "maildev"
-        creates: "/var/lib/systemd/linger/maildev"
+          - "{{ ansible_facts.user_id }}"
+        creates: "/var/lib/systemd/linger/{{ ansible_facts.user_id }}"
+      when: ansible_facts.user_id != 'root'
 
     - name: Install the maildev unit
       ansible.builtin.template:
