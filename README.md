@@ -11,7 +11,10 @@ The role is focused on installing and configuring MailDev on the following platf
 Requirements
 ------------
 
-Having ansible installed should be just fine :).
+On Ubuntu, use a release with a Node.js version compatible with MailDev 3.
+The Molecule scenario uses Ubuntu 26.04 with Node.js 22.
+Set `maildev_password` when using the default `admin` username. MailDev 3
+requires a password when a web username is configured.
 
 Role Variables
 --------------
@@ -22,7 +25,7 @@ The available variables are stored in `defaults/main.yml`:
 $ cat defaults/main.yml
 ---
 # defaults file for slc_ansible_role_maildev
-maildev_installation_folder: "{{ ansible_env.HOME }}/.local/bin"
+maildev_installation_folder: "{{ ansible_facts.env.HOME }}/.local/bin"
 maildev_password:
 maildev_username: admin
 maildev_base_pathname:
@@ -44,7 +47,8 @@ Example Playbook
   roles:
     - role: MailDev
   vars:
-    - maildev_installation_folder: "{{ ansible_env.HOME }}/.local/bin"
+    - maildev_installation_folder: "{{ ansible_facts.env.HOME }}/.local/bin"
+    - maildev_password: "{{ vault_maildev_password }}"
 ```
 
 Include this role with ansible-galaxy:
@@ -58,6 +62,17 @@ roles:
 ```
 
 Then run `ansible-galaxy install -r requirements.yml`.
+
+Testing
+-------
+
+Run `make test`.
+The Makefile uses `.python-version` to create a virtual environment and installs the dependencies
+from `requirements.txt` using the versions pinned in `constraints.txt`.
+
+Molecule tests the default and custom installation paths in separate privileged
+Ubuntu containers so systemd can start the MailDev user service. It checks
+idempotence and waits for an SMTP greeting from each installation.
 
 License
 -------

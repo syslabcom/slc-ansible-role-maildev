@@ -1,6 +1,6 @@
 ---
 # defaults file for slc_ansible_role_maildev
-maildev_installation_folder: "{{ ansible_env.HOME }}/.local/bin"
+maildev_installation_folder: "{{ ansible_facts.env.HOME }}/.local/bin"
 maildev_password:
 maildev_username: admin
 maildev_base_pathname:

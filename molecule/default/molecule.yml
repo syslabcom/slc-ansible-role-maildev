@@ -4,10 +4,24 @@ dependency:
 driver:
   name: docker
 platforms:
-  - name: instance
-    image: python:3.11
-    pre_build_image: true
+  - &ubuntu
+    name: maildev-default
+    image: ubuntu:26.04
+    pre_build_image: false
+    command: /sbin/init
+    privileged: true
+    cgroupns_mode: private
+    tmpfs:
+      - /run
+      - /tmp
+  - <<: *ubuntu
+    name: maildev-custom
 provisioner:
   name: ansible
+  inventory:
+    host_vars:
+      maildev-custom:
+        maildev_installation_folder: /root/maildev_customized
+        maildev_base_pathname: /maildev
 verifier:
   name: ansible

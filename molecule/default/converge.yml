@@ -1,14 +1,9 @@
 ---
 - name: Converge
   hosts: all
-  tasks:
-    - name: "Include slc-ansible-role-maildev"
-      ansible.builtin.include_role:
-        name: "slc-ansible-role-maildev"
-    - name: "Include slc-ansible-role-maildev and set some variables"
-      ansible.builtin.include_role:
-        name: "slc-ansible-role-maildev"
-      vars:
-        - maildev_installation_folder: "{{ ansible_env.HOME }}/maildev_customized"
-        - maildev_password: foo
-        - maildev_base_pathname: /maildev
+  vars:
+    maildev_password: molecule-test
+  environment:
+    XDG_RUNTIME_DIR: /run/user/0
+  roles:
+    - role: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
