@@ -2,6 +2,7 @@
 # handlers file for slc_ansible_role_maildev
 - name: Apply NixOS configuration changes
   ansible.builtin.command: sudo fc-manage --build
+  changed_when: true
   tags:
     - maildev
 

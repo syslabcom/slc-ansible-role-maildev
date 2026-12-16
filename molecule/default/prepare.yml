@@ -2,7 +2,7 @@
 - name: Converge
   hosts: all
   tasks:
-    - name: "install crontab"
+    - name: Install crontab
       ansible.builtin.apt:
         name: "cron"
         state: "present"

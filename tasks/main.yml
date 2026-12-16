@@ -1,6 +1,9 @@
 ---
 # tasks file for slc_ansible_role_maildev
 - name: Check if we are in a flying circus VM
+  tags:
+    - maildev
+    - always
   block:
     - name: Check if running in a Flying Circus VM
       ansible.builtin.command: which fc-manage
@@ -8,11 +11,10 @@
       ignore_errors: true
       failed_when: false
       changed_when: false
-    - set_fact:
+
+    - name: Record whether this is a Flying Circus VM
+      ansible.builtin.set_fact:
         is_flyingcircus: "{{ (fc_check.rc == 0) | bool }}"
-  tags:
-    - maildev
-    - always
 
 - name: Ensure npx is installed
   ansible.builtin.package:
@@ -25,13 +27,17 @@
     - maildev
 
 - name: Cleanup legacy maildev installation
+  tags:
+    - maildev
+    - cleanup
   block:
     - name: Check for legacy $HOME/maildev directory
       ansible.builtin.stat:
         path: "{{ ansible_env.HOME }}/maildev/bin/supervisorctl"
       register: maildev_legacy
 
-    - name: Stop legacy maildev supervisor processes
+    # The supervisorctl module cannot shut down the supervisor daemon.
+    - name: Shut down the legacy MailDev supervisor  # noqa: command-instead-of-module
       ansible.builtin.command: ./bin/supervisorctl shutdown
       args:
         chdir: "{{ ansible_env.HOME }}/maildev"
@@ -51,11 +57,9 @@
         state: absent
       when: maildev_legacy.stat.exists
 
+- name: Deploy maildev start script
   tags:
     - maildev
-    - cleanup
-
-- name: Deploy maildev start script
   block:
     - name: Ensure the installation folder exists
       ansible.builtin.file:
@@ -77,8 +81,6 @@
         mode: '0700'
       notify: Apply NixOS configuration changes
       when: is_flyingcircus | bool
-  tags:
-    - maildev
 
 - name: Add maildev.nix systemd configuration
   ansible.builtin.template:
@@ -91,6 +93,9 @@
     - maildev
 
 - name: Standard systemd service setup
+  when: not is_flyingcircus
+  tags:
+    - maildev
   block:
     - name: Ensure the folder .config/systemd/user is present
       ansible.builtin.file:
@@ -117,8 +122,8 @@
         backup: true
       notify: Reload systemd user daemon
 
-    # Reload systemd before enabling the service
-    - meta: flush_handlers
+    - name: Reload systemd before enabling the service
+      ansible.builtin.meta: flush_handlers
 
     - name: Enable and start maildev service
       ansible.builtin.systemd:
@@ -126,6 +131,3 @@
         scope: user
         enabled: true
         state: started
-  when: not is_flyingcircus
-  tags:
-    - maildev
