@@ -2,18 +2,35 @@
 - name: Verify
   hosts: all
   gather_facts: false
+  environment:
+    XDG_RUNTIME_DIR: /run/user/0
   tasks:
-  - name: "Check the status of /root/maildev/bin/supervisord exists"
-    ansible.builtin.stat:
-      path: /root/maildev/bin/supervisord
-    register: file
-  - name: "Assert that the file /root/maildev/bin/supervisord exists"
-    ansible.builtin.assert:
-      that: file.stat.exists
-  - name: "Check the status of /root/maildev_customized/bin/supervisord exists"
-    ansible.builtin.stat:
-      path: /root/maildev/bin/supervisord
-    register: file
-  - name: "Assert that the file /root/maildev_customized/bin/supervisord exists"
-    ansible.builtin.assert:
-      that: file.stat.exists
+    - name: Check the MailDev launcher
+      ansible.builtin.stat:
+        path: "{{ maildev_installation_folder | default('/root/.local/bin') }}/maildev"
+      register: launcher
+
+    - name: Verify the launcher is executable
+      ansible.builtin.assert:
+        that:
+          - launcher.stat.isreg
+          - launcher.stat.executable
+
+    - name: Check the MailDev user service without modifying it
+      ansible.builtin.systemd:
+        name: maildev.service
+        scope: user
+        enabled: true
+        state: started
+      check_mode: true
+      register: service
+
+    - name: Verify the service is already enabled and running
+      ansible.builtin.assert:
+        that: service is not changed
+
+    - name: Wait for MailDev to accept SMTP connections
+      ansible.builtin.wait_for:
+        port: 8025
+        search_regex: "^220"
+        timeout: 120

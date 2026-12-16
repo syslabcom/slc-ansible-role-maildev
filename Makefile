@@ -1,11 +1,10 @@
-all: test
-
-.venv/bin/pip:
-	python3 -m venv .venv
-
-.venv/bin/molecule: .venv/bin/pip requirements.txt
-	.venv/bin/pip install -r requirements.txt
-
 .PHONY: test
-test: .venv/bin/molecule
-	.venv/bin/molecule test
+test: dependencies
+	PATH="$(CURDIR)/.venv/bin:$$PATH" molecule test
+
+.venv/bin/python:
+	uv venv .venv
+
+.PHONY: dependencies
+dependencies: .venv/bin/python
+	uv pip install --python .venv/bin/python -r requirements.txt -c constraints.txt

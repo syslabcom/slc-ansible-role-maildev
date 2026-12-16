@@ -33,21 +33,21 @@
   block:
     - name: Check for legacy $HOME/maildev directory
       ansible.builtin.stat:
-        path: "{{ ansible_env.HOME }}/maildev/bin/supervisorctl"
+        path: "{{ ansible_facts.env.HOME }}/maildev/bin/supervisorctl"
       register: maildev_legacy
 
     # The supervisorctl module cannot shut down the supervisor daemon.
     - name: Shut down the legacy MailDev supervisor  # noqa: command-instead-of-module
       ansible.builtin.command: ./bin/supervisorctl shutdown
       args:
-        chdir: "{{ ansible_env.HOME }}/maildev"
+        chdir: "{{ ansible_facts.env.HOME }}/maildev"
       when: maildev_legacy.stat.exists
       failed_when: false
       changed_when: true
 
     - name: Remove legacy $HOME/maildev directory
       ansible.builtin.file:
-        path: "{{ ansible_env.HOME }}/maildev"
+        path: "{{ ansible_facts.env.HOME }}/maildev"
         state: absent
       when: maildev_legacy.stat.exists
 
@@ -99,7 +99,7 @@
   block:
     - name: Ensure the folder .config/systemd/user is present
       ansible.builtin.file:
-        path: "{{ ansible_env.HOME }}/.config/systemd/user"
+        path: "{{ ansible_facts.env.HOME }}/.config/systemd/user"
         state: directory
         mode: "0700"
 
@@ -117,7 +117,7 @@
     - name: Install the maildev unit
       ansible.builtin.template:
         src: templates/maildev.service.j2
-        dest: "{{ ansible_env.HOME }}/.config/systemd/user/maildev.service"
+        dest: "{{ ansible_facts.env.HOME }}/.config/systemd/user/maildev.service"
         mode: "0644"
         backup: true
       notify: Reload systemd user daemon
